@@ -1,0 +1,49 @@
+definitions:
+  steps: &steps
+    - step: &base
+        name: '(Dev) backend'
+        runs-on: &base-runs-on
+          - 'self.hosted'
+          - 'linux'
+          - 'ebpearls'
+        script: &base-code-deploy-pipe
+          - pipe: atlassian/aws-code-deploy:0.2.10
+            variables: &base-code-deploy-vars
+              AWS_DEFAULT_REGION: $AWS_DEFAULT_REGION
+              AWS_ACCESS_KEY_ID: $AWS_ACCESS_KEY_ID
+              AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY
+              COMMAND: 'upload'
+
+pipelines:
+  branches:
+    dev:
+      - step:
+          name: '(Dev) Backend'
+          runs-on: *base-runs-on
+          script:
+            - apt install zip
+            - mv cicd/dev/buildspec.yml .
+            - zip -r metahealth-dev-backend.zip .
+            - <<: *base-code-deploy-pipe
+              variables:
+                <<: *base-code-deploy-vars
+                APPLICATION_NAME: 'metahealth-dev'
+                S3_BUCKET: 'metahealth-code-src/dev'
+                ZIP_FILE: 'metahealth-dev-backend.zip'
+                VERSION_LABEL: 'metahealth-dev-backend.zip'
+
+    stage:
+      - step:
+          name: '(Stage) Backend'
+          runs-on: *base-runs-on
+          script:
+            - apt install zip
+            - mv cicd/stage/buildspec.yml .
+            - zip -r metahealth-stage-backend.zip .
+            - <<: *base-code-deploy-pipe
+              variables:
+                <<: *base-code-deploy-vars
+                APPLICATION_NAME: 'metahealth-stage'
+                S3_BUCKET: 'metahealth-code-src/stage'
+                ZIP_FILE: 'metahealth-stage-backend.zip'
+                VERSION_LABEL: 'metahealth-stage-backend.zip'
